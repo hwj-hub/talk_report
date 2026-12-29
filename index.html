@@ -129,7 +129,8 @@ details[open]>summary::after{transform:rotate(-135deg) translate(-3px,-3px)}
 .clock text{font-family:inherit}
 .leg{display:flex;flex-wrap:wrap;justify-content:center;gap:4px 12px;font-size:13px;color:var(--muted);margin-top:6px}
 .leg i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px}
-.aw{display:grid;grid-template-columns:repeat(auto-fill,minmax(146px,1fr));gap:9px}
+.aw{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+@media(min-width:560px){.aw{grid-template-columns:repeat(auto-fill,minmax(146px,1fr))}}
 .aw>div{background:var(--card2);border:1px solid var(--line);border-radius:15px;padding:13px 10px 12px;text-align:center;min-width:0}
 .aw .e{font-size:30px;line-height:1.2}
 .aw .k{font-size:13px;font-weight:800;color:var(--accent);margin-top:2px}
