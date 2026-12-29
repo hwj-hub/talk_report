@@ -1,0 +1,801 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<!-- 대화 파일이 밖으로 나갈 길을 없앤다 : 이 페이지는 어떤 서버와도 통신할 수 없다 -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; form-action 'none'; base-uri 'none'">
+<meta name="theme-color" content="#1c2230">
+<title>카톡 채팅방 리포트 만들기 · 단톡방 대화 분석 (무료)</title>
+<meta name="description" content="카카오톡에서 내보낸 대화 파일을 넣으면 대화왕 · 새벽 지킴이 · 칼답왕, 가장 활발한 시간, 많이 쓴 말을 리포트로 보여 줍니다. 파일은 내 기기 밖으로 나가지 않고, 결과는 이미지로 저장하거나 카카오톡으로 보낼 수 있습니다.">
+<meta property="og:title" content="카톡 채팅방 리포트 만들기">
+<meta property="og:description" content="우리 방 대화왕은 누구? 대화 파일만 넣으면 순위 · 상장 · 시간대 그래프가 나와요. 파일은 내 기기 밖으로 나가지 않아요.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://hwj-hub.github.io/talk_report/">
+<meta property="og:image" content="https://hwj-hub.github.io/talk_report/og-image.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="카톡 채팅방 리포트 만들기 — 대화 파일을 넣으면 대화왕과 활발한 시간을 보여 주는 무료 도구">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="canonical" href="https://hwj-hub.github.io/talk_report/">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='24' fill='%231c2230'/%3E%3Crect x='22' y='50' width='14' height='28' rx='5' fill='%2317b890'/%3E%3Crect x='43' y='24' width='14' height='54' rx='5' fill='%23ff5c45'/%3E%3Crect x='64' y='38' width='14' height='40' rx='5' fill='%23ffc83d'/%3E%3C/svg%3E">
+<style>
+*,*::before,*::after{box-sizing:border-box}
+:root{
+  --bg:#f3f1ec; --card:#fff; --card2:#f8f6f1; --fg:#1c2230; --muted:#656b7a; --line:#e6e1d6;
+  --accent:#d63a24; --accent-soft:#ffe9e4; --ink:#1c2230; --ink2:#2e3850;
+  --tomato:#ff5c45; --mint:#17b890; --sun:#ffc83d; --sky:#4c8dff; --grape:#8b62f0;
+  --warn:#8a5200; --warnbg:#fff3d9; --track:#eeeae1;
+  --shadow:0 1px 2px rgba(40,34,20,.05),0 14px 30px -20px rgba(40,34,20,.35);
+}
+@media (prefers-color-scheme:dark){:root{
+  --bg:#12151d; --card:#1b202c; --card2:#232938; --fg:#f1f2f6; --muted:#a9afc0; --line:#333a4d;
+  --accent:#ff8a78; --accent-soft:#45251f; --ink:#262e42; --ink2:#36415e; --track:#2a3142;
+  --warn:#ffd27a; --warnbg:#33280f; --shadow:0 1px 2px rgba(0,0,0,.4),0 14px 30px -18px rgba(0,0,0,.9);
+}}
+html,body{margin:0;padding:0}
+body{background:var(--bg);color:var(--fg);line-height:1.55;word-break:keep-all;overflow-wrap:anywhere;-webkit-text-size-adjust:100%;-webkit-tap-highlight-color:transparent;
+  font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","Malgun Gothic","Apple SD Gothic Neo",Roboto,sans-serif}
+.wrap{max-width:980px;margin:0 auto;padding:0 14px calc(56px + env(safe-area-inset-bottom))}
+button,input,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--sky);outline-offset:2px}
+.hide{display:none !important}
+.nw{white-space:nowrap}
+
+header{text-align:center;padding:22px 0 6px}
+h1{display:inline-flex;align-items:center;gap:10px;font-size:24px;font-weight:800;letter-spacing:-.03em;margin:0}
+h1 .ico{width:38px;height:38px;border-radius:11px;background:var(--ink);display:grid;place-items:center;flex:0 0 auto}
+.tag{font-size:15px;color:var(--muted);margin:8px 0 0;text-wrap:balance}
+.tag b{color:var(--fg)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;box-shadow:var(--shadow);padding:18px 16px;margin-top:14px;min-width:0}
+h2{font-size:17px;font-weight:800;letter-spacing:-.02em;margin:0 0 12px}
+h2 small{display:block;font-size:13.5px;font-weight:600;color:var(--muted);margin-top:2px;letter-spacing:0}
+.hint{font-size:13.5px;color:var(--muted);margin:10px 0 0;line-height:1.65}
+.hint b{color:var(--fg)}
+
+/* 파일 넣기 */
+.drop{border:2px dashed var(--line);border-radius:16px;background:var(--card2);padding:22px 14px 18px;text-align:center;transition:.15s}
+.drop.over{border-color:var(--tomato);background:var(--accent-soft)}
+.drop svg{width:54px;height:54px}
+.drop p{margin:6px 0 14px;font-size:15px;font-weight:700;text-wrap:balance}
+.drop p small{display:block;font-size:13px;font-weight:500;color:var(--muted);margin-top:3px}
+.btns{display:grid;gap:8px;max-width:360px;margin:0 auto}
+.b{display:flex;align-items:center;justify-content:center;gap:7px;min-height:50px;border-radius:13px;border:1px solid var(--line);background:var(--card);font-size:15.5px;font-weight:800;padding:6px 12px}
+.b.main{background:var(--tomato);border-color:var(--tomato);color:#2a0a04}
+.b.talk{background:#fee500;border-color:#fee500;color:#191600}
+.b svg{width:19px;height:19px;flex:0 0 auto}
+#file{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
+#file:focus-visible + .drop .b.main{outline:3px solid var(--sky);outline-offset:2px}
+.safe{display:flex;gap:10px;align-items:flex-start;background:color-mix(in srgb,var(--mint) 13%,var(--card));border-radius:13px;padding:11px 13px;margin-top:12px;font-size:13.5px;line-height:1.6}
+.safe svg{width:20px;height:20px;flex:0 0 auto;margin-top:1px;color:var(--mint)}
+.msg{background:var(--warnbg);color:var(--warn);border-radius:12px;padding:11px 13px;font-size:14px;font-weight:600;margin-top:12px;line-height:1.6}
+.msg button{display:block;margin-top:8px;border:1px solid currentColor;background:transparent;border-radius:10px;min-height:42px;padding:4px 14px;font-weight:800;font-size:14px}
+textarea{width:100%;min-height:120px;border:1px solid var(--line);border-radius:12px;background:var(--card2);padding:10px 12px;font-size:14px;resize:vertical}
+details>summary{list-style:none;cursor:pointer;display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:46px;font-size:14.5px;font-weight:800}
+summary::-webkit-details-marker{display:none}
+summary::after{content:"";width:9px;height:9px;border-right:2px solid var(--muted);border-bottom:2px solid var(--muted);transform:rotate(45deg) translate(-3px,-3px);flex:0 0 auto;transition:transform .15s}
+details[open]>summary::after{transform:rotate(-135deg) translate(-3px,-3px)}
+.more{margin-top:8px}
+
+.seg{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:4px;background:var(--card2);border:1px solid var(--line);border-radius:13px;padding:4px}
+.seg button{border:0;background:transparent;border-radius:10px;min-height:42px;font-size:14px;font-weight:700;color:var(--muted);padding:4px 2px;line-height:1.25}
+.seg button[aria-pressed=true]{background:var(--card);color:var(--accent);box-shadow:0 1px 4px rgba(40,34,20,.2)}
+@media (prefers-color-scheme:dark){.seg button[aria-pressed=true]{background:var(--accent-soft);color:#fff}}
+.how{margin:14px 0 0;padding:0;list-style:none;counter-reset:n;display:grid;gap:9px}
+.how li{counter-increment:n;display:grid;grid-template-columns:28px 1fr;gap:9px;font-size:15px;line-height:1.6}
+.how li::before{content:counter(n);width:26px;height:26px;border-radius:50%;background:var(--ink);color:#fff;font-size:13.5px;font-weight:800;display:grid;place-items:center}
+.key{display:inline-block;background:var(--card2);border:1px solid var(--line);border-radius:7px;padding:0 7px;font-weight:800;font-size:14px}
+
+/* 리포트 */
+.ctl{display:grid;gap:12px}
+.lab{font-size:13.5px;font-weight:800;margin:0 0 6px;display:flex;justify-content:space-between;gap:8px}
+.lab span{font-weight:500;color:var(--muted)}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chips button{border:1px solid var(--line);background:var(--card2);border-radius:999px;min-height:40px;padding:5px 14px;font-size:14px;font-weight:700}
+.chips button[aria-pressed=true]{background:var(--accent-soft);border-color:var(--accent);color:var(--accent)}
+@media (prefers-color-scheme:dark){.chips button[aria-pressed=true]{color:#fff}}
+#room{width:100%;min-height:46px;border:1px solid var(--line);border-radius:12px;background:var(--card2);padding:6px 12px;font-size:16px;font-weight:700}
+@media(min-width:760px){.ctl{grid-template-columns:1fr 1fr}.ctl .full{grid-column:1/-1}}
+
+.hero{position:relative;overflow:hidden;background:linear-gradient(145deg,var(--ink),var(--ink2));color:#fff;border-radius:20px;padding:22px 20px 20px;margin-top:14px;box-shadow:0 18px 36px -20px rgba(20,24,40,.7)}
+.hero .conf{position:absolute;inset:0;pointer-events:none}
+.hero .conf i{position:absolute;width:9px;height:15px;border-radius:2px;opacity:.9}
+.hero .per{font-size:14px;font-weight:700;color:#c8cede}
+.hero .nm{font-size:21px;font-weight:800;letter-spacing:-.02em;margin-top:2px;position:relative}
+.hero .big{font-size:clamp(44px,13vw,64px);font-weight:900;letter-spacing:-.05em;line-height:1.05;color:var(--sun);font-variant-numeric:tabular-nums;margin-top:12px;position:relative}
+.hero .big span{font-size:.36em;letter-spacing:-.02em;color:#fff;margin-left:6px}
+.facts{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:16px;position:relative}
+.facts div{background:rgba(255,255,255,.1);border-radius:12px;padding:9px 4px;text-align:center;font-size:12.5px;color:#d5dae8}
+.facts b{display:block;font-size:18px;font-weight:900;color:#fff;letter-spacing:-.03em;font-variant-numeric:tabular-nums}
+@media(max-width:380px){.facts b{font-size:16px}.facts div{font-size:12px}h1{font-size:22px}}
+
+.res{display:grid;gap:0 14px}
+@media(min-width:820px){.res{grid-template-columns:1fr 1fr;align-items:stretch}.res .wide{grid-column:1/-1}}
+.rank{margin:0;padding:0;list-style:none;display:grid;gap:11px}
+.rank li{display:grid;grid-template-columns:30px 1fr;gap:9px;align-items:center}
+.rank .no{width:28px;height:28px;border-radius:9px;display:grid;place-items:center;font-size:14px;font-weight:900;background:var(--track);color:var(--muted)}
+.rank li:nth-child(1) .no{background:var(--sun);color:#3a2a00}
+.rank li:nth-child(2) .no{background:#cfd6e4;color:#2a3142}
+.rank li:nth-child(3) .no{background:#e9b48c;color:#3f1f05}
+.rank .t{display:flex;justify-content:space-between;gap:8px;font-size:15px;font-weight:800}
+.rank .t span{font-weight:700;color:var(--muted);font-variant-numeric:tabular-nums;white-space:nowrap;font-size:14px}
+.rank .bar{height:11px;border-radius:6px;background:var(--track);overflow:hidden;margin-top:4px}
+.rank .bar i{display:block;height:100%;border-radius:6px;background:var(--tomato);min-width:3px}
+.rank li:nth-child(2) .bar i{background:var(--sky)}.rank li:nth-child(3) .bar i{background:var(--mint)}
+.rank li:nth-child(n+4) .bar i{background:var(--grape)}
+.clock{display:grid;place-items:center}
+.clock svg{width:min(290px,100%);height:auto;display:block}
+.clock text{font-family:inherit}
+.leg{display:flex;flex-wrap:wrap;justify-content:center;gap:4px 12px;font-size:13px;color:var(--muted);margin-top:6px}
+.leg i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px}
+.aw{display:grid;grid-template-columns:repeat(auto-fill,minmax(146px,1fr));gap:9px}
+.aw>div{background:var(--card2);border:1px solid var(--line);border-radius:15px;padding:13px 10px 12px;text-align:center;min-width:0}
+.aw .e{font-size:30px;line-height:1.2}
+.aw .k{font-size:13px;font-weight:800;color:var(--accent);margin-top:2px}
+.aw b{display:block;font-size:17px;font-weight:900;letter-spacing:-.02em;margin-top:1px}
+.aw small{display:block;font-size:12.5px;color:var(--muted);margin-top:2px;line-height:1.45}
+.cols{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:6px;align-items:end;height:150px;padding-top:20px}
+.cols div{position:relative;display:flex;flex-direction:column;justify-content:flex-end;height:100%;min-width:0}
+.cols i{display:block;border-radius:7px 7px 3px 3px;background:color-mix(in srgb,var(--sky) 45%,var(--track));min-height:3px}
+.cols .on i{background:var(--tomato)}
+.cols u{text-decoration:none;position:absolute;left:-8px;right:-8px;text-align:center;font-size:12.5px;font-weight:800;color:var(--accent)}
+.cols s{text-decoration:none;text-align:center;font-size:12.5px;color:var(--muted);margin-top:5px;white-space:nowrap}
+.cols .on s{color:var(--fg);font-weight:800}
+.words{display:flex;flex-wrap:wrap;gap:4px 12px;align-items:baseline;justify-content:center}
+.words span{font-weight:800;line-height:1.35}
+.words small{font-weight:600;font-size:12px;color:var(--muted);margin-left:2px}
+.duo{display:grid;gap:14px}
+.duo .r{display:grid;gap:5px}
+.duo .h{font-size:13.5px;font-weight:800;color:var(--muted);text-align:center}
+.duo .v{display:flex;justify-content:space-between;font-size:15px;font-weight:800}
+.duo .p{display:flex;gap:3px;height:16px;border-radius:8px;overflow:hidden}
+.duo .p i{display:block;height:100%;background:var(--tomato)}.duo .p i+i{background:var(--sky)}
+
+.acts{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:14px}
+.ianote{font-size:13.5px;color:var(--muted);line-height:1.6;margin:8px 2px 0}
+#sheet{border:0;padding:0;width:min(430px,calc(100vw - 24px));max-width:none;max-height:92vh;border-radius:20px;background:var(--card);color:var(--fg);box-shadow:0 30px 70px -20px rgba(5,10,40,.7)}
+#sheet::backdrop{background:rgba(12,14,24,.62)}
+.shin{position:relative;padding:20px 18px 18px}
+.shin h2{font-size:19px;margin:0 40px 6px 0;text-wrap:balance}
+.shin p{margin:0;font-size:14.5px;line-height:1.65;color:var(--muted)}
+.shin p b,.shin li b{color:var(--fg)}
+.shx{position:absolute;right:8px;top:8px;width:44px;height:44px;border:0;background:transparent;font-size:18px;color:var(--muted);border-radius:12px}
+#shImg{display:block;margin:14px auto 0;max-width:100%;max-height:44vh;border-radius:14px;border:1px solid var(--line)}
+.shb{display:grid;gap:8px;margin-top:14px}
+.shin .shm{margin-top:10px;font-weight:700;color:var(--accent)}
+.shin .shm:empty{display:none}
+details.q{border-top:1px solid var(--line)}
+details.q>summary{padding:7px 0}
+details.q:first-of-type{border-top:0}
+details.q p{margin:0 0 14px;font-size:14.5px;color:var(--muted);line-height:1.75}
+details.q p b{color:var(--fg)}
+.links{display:grid;gap:8px;grid-template-columns:repeat(auto-fit,minmax(210px,1fr))}
+.links a{display:block;text-decoration:none;color:inherit;border:1px solid var(--line);background:var(--card2);border-radius:13px;padding:12px 14px;font-size:14.5px;font-weight:800}
+.links a small{display:block;font-weight:500;font-size:13px;color:var(--muted)}
+.links a:hover{border-color:var(--accent)}
+.nbx{border:1px solid color-mix(in srgb,var(--warn) 45%,transparent);background:var(--warnbg);color:var(--warn);border-radius:16px;padding:15px 16px;margin-top:14px;font-size:13.5px;line-height:1.7}
+.nbx ul{margin:6px 0 0;padding-left:18px}
+footer{text-align:center;text-wrap:balance;color:var(--muted);font-size:13px;margin-top:22px;line-height:1.8}
+#toast{position:fixed;left:50%;bottom:24px;transform:translate(-50%,20px);background:var(--fg);color:var(--bg);font-size:14px;font-weight:700;padding:11px 18px;border-radius:999px;opacity:0;pointer-events:none;transition:.2s;z-index:9;max-width:92vw}
+#toast.show{opacity:1;transform:translate(-50%,0)}
+@media (prefers-reduced-motion:reduce){*{transition:none !important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <h1><span class="ico"><svg viewBox="0 0 24 24" width="23" height="23" aria-hidden="true"><rect x="3" y="12" width="4.600" height="9" rx="1.600" fill="#17b890"/><rect x="9.700" y="3" width="4.600" height="18" rx="1.600" fill="#ff5c45"/><rect x="16.400" y="8" width="4.600" height="13" rx="1.600" fill="#ffc83d"/></svg></span>카톡 채팅방 리포트</h1>
+  <p class="tag">대화 파일만 넣으면 <b>우리 방 대화왕과 상장</b>이 나와요</p>
+</header>
+
+<section class="card" id="inCard" aria-label="대화 파일 넣기">
+  <input id="file" type="file" multiple accept=".txt,.csv,.zip,text/plain,text/csv,application/zip" aria-label="카카오톡 대화 파일 고르기">
+  <div class="drop" id="drop">
+    <svg viewBox="0 0 64 64" aria-hidden="true"><path d="M14 6h24l14 14v34a4 4 0 0 1-4 4H14a4 4 0 0 1-4-4V10a4 4 0 0 1 4-4z" fill="#fff" stroke="#1c2230" stroke-width="3"/><path d="M38 6v14h14" fill="#ffe9e4" stroke="#1c2230" stroke-width="3" stroke-linejoin="round"/><rect x="18" y="38" width="7" height="12" rx="2" fill="#17b890"/><rect x="28" y="28" width="7" height="22" rx="2" fill="#ff5c45"/><rect x="38" y="33" width="7" height="17" rx="2" fill="#ffc83d"/></svg>
+    <p>카카오톡에서 내보낸 대화 파일을 넣어 주세요<small>txt · csv · zip — 여러 개로 나뉘었으면 한꺼번에</small></p>
+    <div class="btns">
+      <button class="b main" id="pick" type="button">대화 파일 고르기</button>
+      <button class="b" id="demo" type="button">파일 없이 예시로 보기</button>
+    </div>
+  </div>
+  <div class="msg hide" id="err" role="alert"></div>
+  <div class="msg hide" id="inApp"></div>
+  <div class="safe"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.200" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l7 3v5c0 4.500-3 8-7 10-4-2-7-5.500-7-10V6z"/><path d="M9 12l2.200 2.200L15.500 10"/></svg><span><b>파일은 내 기기 밖으로 나가지 않아요.</b> 이 페이지는 서버로 아무것도 보낼 수 없게 막아 두었고, 창을 닫으면 대화도 사라져요.</span></div>
+  <details class="more"><summary>파일 대신 글로 붙여 넣기</summary>
+    <textarea id="paste" aria-label="대화 내용 붙여 넣기" placeholder="내보낸 파일을 열어 전체를 복사한 뒤 여기에 붙여 넣으세요"></textarea>
+    <button class="b" id="pasteGo" type="button" style="width:100%;margin-top:8px">붙여 넣은 글로 만들기</button>
+  </details>
+</section>
+
+<section class="card" id="howCard">
+  <h2>대화 파일 받는 법<small>쓰는 기기를 고르세요</small></h2>
+  <div class="seg" id="os" role="group" aria-label="기기 고르기">
+    <button data-v="and" aria-pressed="true">안드로이드</button><button data-v="ios" aria-pressed="false">아이폰</button><button data-v="win" aria-pressed="false">PC</button><button data-v="mac" aria-pressed="false">맥</button>
+  </div>
+  <ol class="how" id="how"></ol>
+  <p class="hint" id="howHint"></p>
+</section>
+
+<div id="out" class="hide">
+  <section class="card" aria-label="리포트 설정">
+    <div class="ctl">
+      <div class="full hide" id="gotNote"></div>
+      <div id="perBox"><p class="lab">기간</p><div class="chips" id="per"></div></div>
+      <div><p class="lab"><label for="room">방 이름</label><span>그림에 들어가요</span></p><input id="room" type="text" maxlength="24" autocomplete="off"></div>
+      <div class="full"><p class="lab">이름 보이기<span>다른 곳에 올릴 땐 가리세요</span></p>
+        <div class="seg" id="nmode" role="group" aria-label="이름 보이기 방식"><button data-v="real" aria-pressed="true">그대로</button><button data-v="mask" aria-pressed="false">가운데 가리기</button><button data-v="anon" aria-pressed="false">번호로</button></div></div>
+    </div>
+  </section>
+
+  <section class="hero" id="hero" aria-live="polite">
+    <div class="conf" id="conf" aria-hidden="true"></div>
+    <div class="per" id="hPer"></div><div class="nm" id="hNm"></div>
+    <div class="big" id="hBig"></div>
+    <div class="facts" id="facts"></div>
+  </section>
+  <div class="acts">
+    <button class="b main" id="save" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.200" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7.500 10.500 12 15l4.500-4.500M5 20h14"/></svg>이미지 저장</button>
+    <button class="b talk" id="talk" type="button"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 4c5 0 9 3 9 6.800s-4 6.800-9 6.800c-.7 0-1.400-.1-2-.2L6 20.400l.9-4C4.500 15.200 3 13.100 3 10.800 3 7 7 4 12 4z"/></svg>카카오톡 공유</button>
+  </div>
+  <p class="ianote hide" id="iaNote"></p>
+
+  <div class="res">
+    <section class="card" id="rankCard"><h2>대화 순위<small id="rankSub"></small></h2><ol class="rank" id="rank"></ol></section>
+    <section class="card"><h2>하루 중 언제 떠들까<small id="clockSub"></small></h2><div class="clock" id="clock"></div>
+      <div class="leg"><span><i style="background:var(--grape)"></i>새벽 0~5시</span><span><i style="background:var(--sun)"></i>오전</span><span><i style="background:var(--tomato)"></i>오후</span><span><i style="background:var(--sky)"></i>저녁 · 밤</span></div></section>
+    <section class="card wide" id="awCard"><h2>우리 방 상장<small>가장 많이 한 사람에게 드려요</small></h2><div class="aw" id="aw"></div></section>
+    <section class="card wide hide" id="duoCard"><h2>둘 사이<small>답장은 앞사람 말이 끝난 뒤 걸린 시간의 가운데 값</small></h2><div class="duo" id="duo"></div></section>
+    <section class="card"><h2>요일별 대화<small id="weekSub"></small></h2><div class="cols" id="week"></div></section>
+    <section class="card"><h2>월별 대화<small id="monSub"></small></h2><div class="cols" id="mon"></div></section>
+    <section class="card wide" id="wordCard"><h2>많이 쓴 말<small>이 화면에서만 보여요 · 그림과 링크에는 들어가지 않아요</small></h2><div class="words" id="words"></div></section>
+  </div>
+  <div class="acts"><button class="b" id="copy" type="button">글로 복사</button><button class="b" id="reset" type="button">다른 방 넣기</button></div>
+</div>
+
+<section class="card">
+  <h2>자주 묻는 질문</h2>
+  <details class="q" open><summary>대화 내용이 어디로 전송되나요?</summary>
+    <p>전송되지 않아요. 파일은 <b>내 휴대폰 · PC의 브라우저 안에서만</b> 읽고, 이 페이지에는 바깥과 통신하지 못하게 하는 설정(CSP)을 걸어 두었어요. 인터넷을 끊은 채로도 만들어져요.</p></details>
+  <details class="q"><summary>링크로 보내면 상대가 대화도 보나요?</summary>
+    <p>아니요. 링크와 그림에는 <b>방 이름 · 이름 · 개수</b>만 들어가요. 대화 글과 「많이 쓴 말」은 빠져요. 이름을 가렸다면 가린 이름만 들어가요.</p></details>
+  <details class="q"><summary>개수가 실제와 조금 달라요</summary>
+    <p>내보낸 파일에 담긴 대화만 셀 수 있어요. 방에 들어오기 전 대화나 지운 대화는 빠져요. 이름을 바꾼 사람은 <b>바꾸기 전과 후가 따로</b> 세어질 수 있어요.</p></details>
+  <details class="q"><summary>답장 속도는 어떻게 재나요?</summary>
+    <p>다른 사람 말 뒤에 처음 한 말까지 걸린 시간이에요. 6시간 넘게 조용했다면 답장이 아니라 <b>먼저 말 건 것</b>으로 세요. 파일에는 분까지만 적혀 있어서 1분 단위예요.</p></details>
+  <details class="q"><summary>네이버 · 카카오톡 앱에서 저장을 누르면 왜 크롬이 열리나요?</summary>
+    <p>앱 안 화면에서는 저장과 공유가 막혀 있어서, <b>결과 숫자만 그대로 옮겨</b> 크롬(기본 브라우저)에서 이어서 실행해요. 아이폰 네이버 앱은 주소를 복사해 드리니 사파리에 붙여 넣으세요.</p></details>
+</section>
+<section class="card">
+  <h2>단톡방에서 같이 하기 좋은 것</h2>
+  <div class="links">
+    <a href="https://hwj-hub.github.io/balance_game/">밸런스 게임<small>둘 중 하나 고르고 얼마나 통했는지</small></a>
+    <a href="https://hwj-hub.github.io/greeting_card/">새해 연하장 만들기<small>카톡으로 보내는 연하장</small></a>
+  </div>
+</section>
+<div class="nbx"><b>쓰기 전에 읽어 주세요</b>
+  <ul>
+    <li>카카오와 관계없는 개인이 만든 도구예요. 카카오톡이 파일 모양을 바꾸면 읽지 못할 수 있어요.</li>
+    <li>대화 파일에는 <b>다른 사람의 말</b>도 들어 있어요. 파일을 남에게 보내지 말고, 다 썼으면 지우세요.</li>
+    <li>재미로 보는 통계예요. 사람 사이를 판단하는 근거로 쓰지 마세요.</li>
+  </ul>
+</div>
+<footer>카톡 채팅방 리포트 만들기 · 무료 · 가입 없음<br>내보내기 방법은 카카오 고객센터 안내 기준(2026.12.30)</footer>
+</div>
+<div id="toast" role="status"></div>
+<dialog id="sheet" aria-labelledby="shT"><div class="shin">
+  <button class="shx" id="shX" type="button" aria-label="닫기">✕</button>
+  <h2 id="shT"></h2><p id="shP"></p>
+  <img id="shImg" class="hide" alt="채팅방 리포트 결과 그림">
+  <ol id="shOl" class="how hide"></ol>
+  <div class="shb" id="shB"></div>
+  <p class="shm" id="shM" role="status"></p>
+</div></dialog>
+
+<script>
+'use strict';
+const $ = s => document.querySelector(s);
+const num = n => Math.round(n).toLocaleString('ko-KR');
+const el = (t, c, x) => { const e = document.createElement(t); if(c) e.className = c; if(x != null) e.textContent = x; return e; };
+let tt; const toast = m => { const t = $('#toast'); t.textContent = m; t.classList.add('show'); clearTimeout(tt); tt = setTimeout(() => t.classList.remove('show'), 2200); };
+
+/* ══ 1. 대화 파일 읽기 ══
+   PC(윈도우)   --------------- 2026년 1월 2일 금요일 ---------------  /  [이름] [오후 3:05] 글
+   안드로이드    2026년 1월 2일 오후 3:05, 이름 : 글
+   아이폰       2026. 1. 2. 오후 3:05, 이름 : 글   (24시간제면 15:05)
+   맥 csv       Date,User,Message  /  2026-01-02 15:05:00,"이름","글"
+   영어 설정     [Name] [3:05 PM] text  /  January 2, 2026 at 3:05 PM, Name : text */
+const MON = {jan:1,feb:2,mar:3,apr:4,may:5,jun:6,jul:7,aug:8,sep:9,oct:10,nov:11,dec:12};
+const RX = {
+  pc: /^\[(.{1,80}?)\] \[(?:(오전|오후|AM|PM) ?)?(\d{1,2}):(\d{2})(?: ?(AM|PM))?\] ?(.*)$/i,
+  mb: /^(\d{4})(?:년|\.|-) ?(\d{1,2})(?:월|\.|-) ?(\d{1,2})(?:일|\.)? +(?:(오전|오후|AM|PM) ?)?(\d{1,2}):(\d{2})(?::\d{2})?(?: ?(AM|PM))?(?:([,:]) ?(.*))?$/i,
+  en: /^([A-Z][a-z]{2,8})\.? (\d{1,2}), (\d{4})(?:,| at)? (\d{1,2}):(\d{2})(?::\d{2})?(?: ?(AM|PM))?(?:([,:]) ?(.*))?$/i,
+  day: /^(\d{4})(?:년|\.) ?(\d{1,2})(?:월|\.) ?(\d{1,2})(?:일|\.)?(?: ?\(?[월화수목금토일](?:요일)?\)?)?$/,
+  dayEn: /^(?:[A-Z][a-z]+day, )?([A-Z][a-z]{2,8})\.? (\d{1,2}), (\d{4})$/,
+  sys: /(님이 (?:들어왔습니다|나갔습니다)\.?$)|(님을 (?:초대했습니다|내보냈습니다)\.?$)|(^채팅방 관리자가 메시지를 가렸습니다)|(^메시지가 삭제되었습니다)|( (?:joined|left)(?: this chatroom)?\.$)|( invited .+\.$)/
+};
+const minutes = (y, mo, d, ap, h, mi) => {
+  y = +y; mo = +mo; d = +d; h = +h; mi = +mi;
+  if(ap) h = h % 12 + (/오후|PM/i.test(ap) ? 12 : 0);
+  if(mo < 1 || mo > 12 || d < 1 || d > 31 || h > 23 || mi > 59 || y < 2009 || y > 2100) return -1;
+  return Date.UTC(y, mo - 1, d, h, mi) / 6e4;
+};
+function newChat(){ return {t:[], u:[], x:[], names:[], idx:new Map(), room:'', files:0}; }
+function put(c, t, name, text){
+  name = name.trim() || '(이름 없음)';
+  let i = c.idx.get(name); if(i === undefined){ i = c.names.length; c.idx.set(name, i); c.names.push(name); }
+  c.t.push(t); c.u.push(i); c.x.push(text);
+}
+async function parseText(c, raw, onStep){
+  const s = raw.replace(/^\uFEFF/, '').replace(/[\u00A0\u202F\u2009]/g, ' ').replace(/[\u200E\u200F\u202A-\u202E]/g, '');
+  if(/^\s*"?date"?,"?user"?,"?message"?/i.test(s)) return parseCsv(c, s);
+  const L = s.split(/\r\n|\n|\r/), before = c.t.length;
+  let day = null, mode = '', last = false, m;
+  for(let i = 0; i < L.length; i++){
+    if(i && i % 60000 === 0 && onStep){ onStep(i / L.length); await new Promise(r => setTimeout(r)); }
+    const l = L[i], k = l.charCodeAt(0);
+    if(i < 6 && !mode){
+      if((m = /^(.*?)(?: ?님과)? ?카카오톡 대화\s*$/.exec(l)) || (m = /^KakaoTalk Chats with (.*)$/i.exec(l))){ if(!c.room) c.room = m[1].trim(); continue; }
+      if(/^(저장한 날짜|Date Saved)/i.test(l)) continue;
+    }
+    if(k === 91 && mode !== 'mb' && day && (m = RX.pc.exec(l))){                       // [
+      const t = minutes(...day, m[2] || m[5], m[3], m[4]);
+      if(t >= 0){ put(c, t, m[1], m[6]); mode = 'pc'; last = true; continue; }
+    }
+    if(k === 45 && (m = /^-{3,} *(.+?) *-{3,}$/.exec(l))){                             // -
+      const d = RX.day.exec(m[1]), e = d ? null : RX.dayEn.exec(m[1]);
+      if(d || e){ day = d ? [d[1], d[2], d[3]] : [e[3], MON[e[1].slice(0, 3).toLowerCase()] || 0, e[2]]; last = false; continue; }
+    }
+    if(k >= 48 && k <= 57 && mode !== 'pc'){                                           // 숫자
+      if((m = RX.mb.exec(l))){
+        const t = minutes(m[1], m[2], m[3], m[4] || m[7], m[5], m[6]);
+        if(t >= 0){ last = line(c, t, m[8], m[9]); if(last) mode = 'mb'; continue; }
+      }
+      if((m = RX.day.exec(l))){ day = [m[1], m[2], m[3]]; last = false; continue; }
+    }
+    if(k >= 65 && k <= 90 && mode !== 'pc' && (m = RX.en.exec(l)) && MON[m[1].slice(0, 3).toLowerCase()]){
+      const t = minutes(m[3], MON[m[1].slice(0, 3).toLowerCase()], m[2], m[6], m[4], m[5]);
+      if(t >= 0){ last = line(c, t, m[7], m[8]); if(last) mode = 'mb'; continue; }
+    }
+    if(!last) continue;
+    if(RX.sys.test(l)){ last = false; continue; }
+    const j = c.x.length - 1; if(c.x[j].length < 3000) c.x[j] += '\n' + l;              // 여러 줄 메시지의 다음 줄
+  }
+  return c.t.length - before;
+}
+function line(c, t, sep, rest){                 // 「, 이름 : 글」 이면 메시지, 아니면 들어옴 · 나감 같은 안내
+  if(sep !== ',' || !rest) return false;
+  let i = rest.indexOf(' : '), end = i + 3;
+  if(i < 0 && rest.endsWith(' :')){ i = rest.length - 2; end = rest.length; }
+  if(i < 1 || i > 80) return false;
+  put(c, t, rest.slice(0, i), rest.slice(end)); return true;
+}
+function parseCsv(c, s){
+  const before = c.t.length; let row = [], f = '', q = false;
+  const flush = () => { row.push(f); f = '';
+    const m = /^(\d{4})-(\d{1,2})-(\d{1,2})[ T](\d{1,2}):(\d{2})/.exec(row[0]);
+    if(m && row.length >= 3){ const t = minutes(m[1], m[2], m[3], '', m[4], m[5]), x = row.slice(2).join(','); if(t >= 0 && !(RX.sys.test(x) && x.startsWith(row[1]))) put(c, t, row[1], x); }
+    row = []; };
+  for(let i = 0; i < s.length; i++){
+    const ch = s[i];
+    if(q){ if(ch === '"'){ if(s[i+1] === '"'){ f += '"'; i++; } else q = false; } else f += ch; }
+    else if(ch === '"') q = true;
+    else if(ch === ','){ row.push(f); f = ''; }
+    else if(ch === '\n') flush();
+    else if(ch !== '\r') f += ch;
+  }
+  if(f || row.length) flush();
+  return c.t.length - before;
+}
+function decode(buf){
+  const b = new Uint8Array(buf);
+  if(b[0] === 0xFF && b[1] === 0xFE) return new TextDecoder('utf-16le').decode(b);
+  if(b[0] === 0xFE && b[1] === 0xFF) return new TextDecoder('utf-16be').decode(b);
+  try{ return new TextDecoder('utf-8', {fatal:true}).decode(b); }
+  catch(e){ const u = new TextDecoder('utf-8').decode(b), k = new TextDecoder('euc-kr').decode(b), bad = s => (s.slice(0, 200000).match(/\uFFFD/g) || []).length; return bad(k) < bad(u) ? k : u; }
+}
+/* zip : 목록만 먼저 읽고 txt · csv 만 푼다 — 사진이 든 큰 파일도 통째로 올리지 않는다 */
+async function unzip(file){
+  const tail = await file.slice(Math.max(0, file.size - 66000)).arrayBuffer(), v = new DataView(tail);
+  let p = tail.byteLength - 22; while(p >= 0 && v.getUint32(p, true) !== 0x06054b50) p--;
+  if(p < 0) throw new Error('zip');
+  const size = v.getUint32(p + 12, true), off = v.getUint32(p + 16, true), dir = new DataView(await file.slice(off, off + size).arrayBuffer()), out = [];
+  for(let q = 0; q + 46 <= dir.byteLength && dir.getUint32(q, true) === 0x02014b50;){
+    const how = dir.getUint16(q + 10, true), cs = dir.getUint32(q + 20, true), nl = dir.getUint16(q + 28, true), xl = dir.getUint16(q + 30, true), kl = dir.getUint16(q + 32, true), at = dir.getUint32(q + 42, true);
+    const name = new TextDecoder().decode(new Uint8Array(dir.buffer, q + 46, nl)); q += 46 + nl + xl + kl;
+    if(!/\.(txt|csv)$/i.test(name) || /__MACOSX/.test(name)) continue;
+    const h = new DataView(await file.slice(at, at + 30).arrayBuffer()), from = at + 30 + h.getUint16(26, true) + h.getUint16(28, true), body = file.slice(from, from + cs);
+    if(how === 0) out.push([name, await body.arrayBuffer()]);
+    else if(how === 8){ if(!window.DecompressionStream) throw new Error('zip-old'); out.push([name, await new Response(body.stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer()]); }
+  }
+  return out;
+}
+
+/* ══ 2. 세기 ══ */
+const LAUGH = /ㅋ{2,}|ㅎ{2,}/, LINKX = /https?:\/\//i;
+function kind(x){                       // 0 글 · 1 사진 · 2 동영상 · 3 이모티콘 · 4 지운 말 · 5 통화 · 6 파일
+  if(x.length > 120) return [0, 1];
+  let m;
+  if(x === '사진' || x === 'Photo' || /^\S+\.(jpe?g|png|gif|webp|heic)$/i.test(x)) return [1, 1];
+  if((m = /^사진 (\d+)장$/.exec(x)) || (m = /^(\d+) [Pp]hotos$/.exec(x))) return [1, Math.min(100, +m[1])];
+  if(x === '동영상' || x === 'Video' || /^\S+\.(mp4|mov)$/i.test(x)) return [2, 1];
+  if(/^\(?이모티콘\)?(\s|$)/.test(x) || /^\(?(emoticons?|stickers?)\)?$/i.test(x)) return [3, 1];
+  if(/^삭제된 메시지입니다|^This message was deleted/i.test(x)) return [4, 1];
+  if(/^(보이스톡|페이스톡|그룹콜|라이브톡)(\s|$)/.test(x)) return [5, 1];
+  if(/^파일: /.test(x)) return [6, 1];
+  return [0, 1];
+}
+const DAY = 1440, GAP = 360;
+const ymd = t => { const d = new Date(t * 6e4); return d.getUTCFullYear() * 10000 + (d.getUTCMonth() + 1) * 100 + d.getUTCDate(); };
+const med = a => { if(!a.length) return -1; a.sort((p, q) => p - q); const k = a.length >> 1; return a.length % 2 ? a[k] : Math.round((a[k-1] + a[k]) / 2); };
+function analyze(c, lo, hi){
+  const N = c.names.length, P = Array.from({length:N}, () => ({n:0, night:0, first:0, laugh:0, photo:0, emo:0, ask:0, link:0, ch:0, tn:0, rep:[]}));
+  const h = new Array(24).fill(0), w = new Array(7).fill(0), days = new Map(), mon = new Map();
+  let tot = 0, pu = -1, pt = -1e9, gap = 0, a = 0, b = 0;
+  for(const i of c.order){
+    const t = c.t[i]; if(t < lo || t >= hi) continue;
+    const u = c.u[i], p = P[u], x = c.x[i].trim(), [k, n] = kind(x), day = Math.floor(t / DAY), hh = Math.floor((t % DAY) / 60);
+    if(!tot) a = t; b = t; tot++; p.n++; h[hh]++; w[(day + 4) % 7]++; days.set(day, (days.get(day) || 0) + 1);
+    const ym = Math.floor(ymd(t) / 100); mon.set(ym, (mon.get(ym) || 0) + 1);
+    if(hh < 5) p.night++;
+    if(k === 1 || k === 2) p.photo += n; else if(k === 3) p.emo++;
+    else if(k === 0){ p.tn++; p.ch += [...x.replace(/https?:\/\/\S+/g, '').replace(/\s/g, '')].length; if(LAUGH.test(x)) p.laugh++; if(/\?\s*$/.test(x)) p.ask++; if(LINKX.test(x)) p.link++; }
+    const g = t - pt; if(g >= GAP) p.first++; else if(u !== pu) p.rep.push(g);
+    if(pu >= 0 && g > gap) gap = g;
+    pu = u; pt = t;
+  }
+  if(!tot) return null;
+  const R = {v:1, n:c.room, a:ymd(a), b:ymd(b), t:tot, h, w};
+  const act = P.map((p, i) => [i, p]).filter(e => e[1].n).sort((x, y) => y[1].n - x[1].n || x[0] - y[0]);
+  R.c = act.length; R.p = act.slice(0, 10).map(([i, p]) => [c.names[i], p.n]);
+  R.d = days.size;
+  let hot = [0, 0], run = 0, best = 0, prev = -9; [...days.entries()].sort((x, y) => x[0] - y[0]).forEach(([d, n]) => { if(n > hot[1]) hot = [d, n]; run = d === prev + 1 ? run + 1 : 1; best = Math.max(best, run); prev = d; });
+  R.x = [ymd(hot[0] * DAY), hot[1]]; R.s = best; R.g = Math.floor(gap / DAY);
+  R.m = [...mon.entries()].sort((x, y) => x[0] - y[0]); R.m = fillMonths(R.m).slice(-12);
+  const top = (f, ok) => { let bi = -1, bv = 0; act.forEach(([i, p]) => { if(ok && !ok(p)) return; const v = f(p); if(v > bv){ bv = v; bi = i; } }); return bi < 0 ? null : [c.names[bi], bv]; };
+  const quick = () => { let bi = -1, bv = 1e9; act.forEach(([i, p]) => { if(p.rep.length < 10) return; const v = med(p.rep); if(v < bv || (v === bv && bi >= 0 && p.rep.length > P[bi].rep.length)){ bv = v; bi = i; } }); return bi < 0 ? null : [c.names[bi], bv]; };
+  R.aw = [['top', top(p => p.n)], ['night', top(p => p.night)], ['quick', act.length > 1 ? quick() : null], ['laugh', top(p => p.laugh)], ['first', top(p => p.first)], ['photo', top(p => p.photo)],
+    ['emo', top(p => p.emo)], ['ask', top(p => p.ask)], ['long', top(p => Math.round(p.ch / Math.max(1, p.tn)), p => p.tn >= 20)], ['link', top(p => p.link)]].filter(e => e[1]).map(([k, e]) => [k, e[0], e[1]]);
+  if(act.length === 2) R.duo = act.map(([i, p]) => [c.names[i], p.n, p.first, med(p.rep)]);
+  return R;
+}
+function fillMonths(m){
+  if(!m.length) return m; const o = [], g = new Map(m); let y = Math.floor(m[0][0] / 100), k = m[0][0] % 100; const end = m[m.length-1][0];
+  while(y * 100 + k <= end && o.length < 400){ o.push([y * 100 + k, g.get(y * 100 + k) || 0]); if(++k > 12){ k = 1; y++; } } return o;
+}
+const STOP = new Set('그리고 그러면 그래서 그런데 하지만 그러니까 있는 없는 하는 그런 이런 저런 그거 이거 저거 그게 이게 저게 거기 여기 저기 내가 네가 나는 너는 우리 이제 지금 오늘 내일 어제 그냥 사진 동영상 이모티콘 삭제된 메시지입니다 보이스톡 해요 파일 있어 없어 있음 없음 그럼 아니면 때문에 정도 하고 해서 그건 이건 http https www com'.split(' '));
+function words(c, lo, hi){
+  const g = new Map(); let left = 4e6;                      // 아주 긴 방도 멈추지 않게 글자 수를 제한
+  for(let q = c.order.length - 1; q >= 0 && left > 0; q--){ const i = c.order[q], t = c.t[i]; if(t < lo || t >= hi) continue; const x = c.x[i]; if(kind(x)[0]) continue; left -= x.length;
+    for(const w of x.replace(/https?:\/\/\S+/g, ' ').match(/[가-힣]{2,}|[A-Za-z]{3,}/g) || []) if(w.length <= 12) g.set(w, (g.get(w) || 0) + 1); }
+  for(const [w, n] of [...g]) if(w.length >= 3 && /[은는이가을를에도로의만랑]$/.test(w)){ const s = w.slice(0, -1); if((g.get(s) || 0) >= 3){ g.set(s, g.get(s) + n); g.delete(w); } }
+  return [...g].filter(([w, n]) => n >= 3 && !STOP.has(w)).sort((x, y) => y[1] - x[1]).slice(0, 24);
+}
+
+/* ══ 3. 보이기 ══ */
+const AW = {top:['👑','대화왕',v => `메시지 ${num(v)}개`], night:['🌙','새벽 지킴이',v => `새벽 0~5시에 ${num(v)}개`], quick:['⚡','칼답왕',v => `보통 ${dur(v)} 답장`],
+  laugh:['😂','웃음왕',v => `ㅋㅋ · ㅎㅎ ${num(v)}번`], first:['👋','먼저 말 건 사람',v => `조용할 때 ${num(v)}번`], photo:['📸','사진왕',v => `사진 · 영상 ${num(v)}장`],
+  emo:['🎭','이모티콘왕',v => `이모티콘 ${num(v)}개`], ask:['❓','질문왕',v => `물음표로 ${num(v)}번`], long:['📝','장문왕',v => `한 번에 평균 ${num(v)}자`], link:['🔗','링크 배달부',v => `링크 ${num(v)}개`]};
+const dur = v => v < 1 ? '1분 안에' : v < 60 ? `${v}분 만에` : `${Math.round(v / 6) / 10}시간 만에`;
+const hourName = h => (h === 0 ? '밤 12' : h < 6 ? '새벽 ' + h : h < 10 ? '아침 ' + h : h < 12 ? '오전 ' + h : h === 12 ? '낮 12' : h < 18 ? '오후 ' + (h - 12) : h < 21 ? '저녁 ' + (h - 12) : '밤 ' + (h - 12)) + '시';
+const hourCol = h => h < 6 ? '#8b62f0' : h < 12 ? '#ffc83d' : h < 18 ? '#ff5c45' : '#4c8dff';
+const WD = ['일', '월', '화', '수', '목', '금', '토'];
+const dot = v => { const s = String(v); return `${s.slice(0, 4)}.${s.slice(4, 6)}.${s.slice(6, 8)}`; };
+const md = v => `${+String(v).slice(4, 6)}월 ${+String(v).slice(6, 8)}일`;
+const maxI = a => a.reduce((b, v, i) => v > a[b] ? i : b, 0);
+const S = {chat:null, R:null, per:'all', mode:'real', room:'', enc:'', seq:0, demo:false, moved:false};
+
+function nameOf(n){
+  if(S.mode === 'real') return n;
+  if(S.mode === 'anon'){ const all = [...new Set([...S.R.p.map(e => e[0]), ...S.R.aw.map(e => e[1])])], k = all.indexOf(n); return k < 0 ? '참여자' : '참여자 ' + (k + 1); }
+  const a = [...n]; return a.length <= 1 ? n : a.length === 2 ? a[0] + '○' : a[0] + '○'.repeat(Math.min(4, a.length - 2)) + a[a.length - 1];
+}
+function roomOf(){                                 // 1:1 방은 방 이름이 곧 상대 이름 → 이름을 가리면 방 이름 속 사람 이름도 가린다
+  let s = S.room || '우리 방'; if(S.mode === 'real') return s;
+  const all = S.chat ? S.chat.names : [...S.R.p.map(e => e[0]), ...S.R.aw.map(e => e[1])];
+  [...new Set(all)].filter(n => [...n].length > 1).sort((a, b) => b.length - a.length).forEach(n => { s = s.split(n).join(nameOf(n)); }); return s;
+}
+const view = () => { const R = S.R, f = e => [nameOf(e[0]), ...e.slice(1)];          // 이름 방식이 적용된 사본 : 화면 · 그림 · 링크가 모두 이것만 쓴다
+  return {...R, n:roomOf(), p:R.p.map(f), aw:R.aw.map(e => [e[0], nameOf(e[1]), e[2]]), ...(R.duo ? {duo:R.duo.map(f)} : {})}; };
+
+function periods(c){
+  const ys = new Map(); c.order.forEach(i => { const y = new Date(c.t[i] * 6e4).getUTCFullYear(); ys.set(y, (ys.get(y) || 0) + 1); });
+  const last = c.t[c.order[c.order.length - 1]], o = [['all', '전체', -1, 1e12]];
+  [...ys.keys()].sort((a, b) => b - a).slice(0, 6).forEach(y => { if(ys.size > 1) o.push(['y' + y, y + '년', Date.UTC(y, 0, 1) / 6e4, Date.UTC(y + 1, 0, 1) / 6e4]); });
+  const d30 = (Math.floor(last / DAY) - 29) * DAY; if(c.t[c.order[0]] < d30) o.push(['d30', '마지막 30일', d30, 1e12]);
+  return o;
+}
+function recount(){
+  const c = S.chat, p = c.periods.find(e => e[0] === S.per) || c.periods[0];
+  S.R = analyze(c, p[2], p[3]); S.words = words(c, p[2], p[3]); render();
+}
+function press(box, v){ box.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.dataset.v === v)); }
+function render(){
+  const V = view(), R = V;
+  $('#out').classList.remove('hide'); $('#howCard').classList.add('hide'); $('#inCard').classList.add('hide');
+  $('#perBox').classList.toggle('hide', !S.chat || S.chat.periods.length < 2);
+  $('#hPer').textContent = `${dot(R.a)} ~ ${dot(R.b)}`; $('#hNm').textContent = `${V.n} 리포트`;
+  $('#hBig').replaceChildren(num(R.t), el('span', '', '개의 메시지'));
+  $('#facts').replaceChildren(...[[R.c + '명', '참여'], [num(R.d) + '일', '대화한 날'], [num(R.t / R.d) + '개', '하루 평균'], [num(R.s) + '일', '연속 대화']].map(([a, b]) => { const d = el('div'); d.append(el('b', '', a), b); return d; }));
+  $('#conf').replaceChildren(...[[72,14,'#ff5c45',20],[84,30,'#17b890',-30],[93,12,'#ffc83d',50],[78,46,'#4c8dff',-12],[95,48,'#8b62f0',28],[66,26,'#fff',-48]].map(([x, y, c, r]) => { const i = el('i'); i.style.cssText = `left:${x}%;top:${y}%;background:${c};transform:rotate(${r}deg)`; return i; }));
+  $('#rankSub').textContent = R.c > R.p.length ? `${R.c}명 중 ${R.p.length}명까지` : `${R.c}명`;
+  $('#rank').replaceChildren(...R.p.map(([n, k], i) => { const li = el('li'), b = el('div'), t = el('div', 't'), bar = el('div', 'bar'), f = el('i'); f.style.width = (k / R.p[0][1] * 100).toFixed(1) + '%'; bar.append(f);
+    t.append(el('b', '', n), el('span', '', `${num(k)}개 · ${(k / R.t * 100).toFixed(1)}%`)); b.append(t, bar); li.append(el('div', 'no', i + 1), b); return li; }));
+  clock(R); const hi = maxI(R.h); $('#clockSub').textContent = `${hourName(hi)}대에 가장 많이 떠들어요 (${(R.h[hi] / R.t * 100).toFixed(0)}%)`;
+  $('#aw').replaceChildren(...R.aw.map(([k, n, v]) => { const d = el('div'); d.append(el('div', 'e', AW[k][0]), el('div', 'k', AW[k][1]), el('b', '', n), el('small', '', AW[k][2](v))); return d; }));
+  $('#duoCard').classList.toggle('hide', !R.duo); if(R.duo) duo(R.duo);
+  const wi = [1,2,3,4,5,6,0], wm = maxI(R.w); bars($('#week'), wi.map(i => [WD[i], R.w[i], i === wm])); $('#weekSub').textContent = `${WD[wm]}요일이 가장 시끌벅적해요`;
+  const mm = R.m.reduce((b, e) => e[1] > b[1] ? e : b, [0, 0])[0]; bars($('#mon'), R.m.map(([k, n]) => [k % 100 + (R.m.length > 8 ? '' : '월'), n, k === mm]));
+  $('#monSub').textContent = `최고 기록은 ${md(R.x[0])}, 하루 ${num(R.x[1])}개` + (R.g >= 2 ? ` · 가장 긴 침묵 ${num(R.g)}일` : '');
+  const W = S.words || []; $('#wordCard').classList.toggle('hide', !W.length); const cs = ['var(--accent)', 'var(--sky)', 'var(--mint)', 'var(--grape)', 'var(--fg)'];
+  $('#words').replaceChildren(...W.map(([w, n], i) => { const s = el('span', '', w); s.style.cssText = `font-size:${(15 + 19 * Math.sqrt(n / W[0][1])).toFixed(1)}px;color:${cs[i % 5]}`; s.append(el('small', '', num(n))); return s; }));
+  S.enc = ''; const k = ++S.seq; encode(V).then(e => { if(k === S.seq) S.enc = e; });
+}
+function clock(R){
+  const mx = Math.max(...R.h), C = 120, r0 = 50, len = 48, pt = (a, r) => [C + r * Math.sin(a), C - r * Math.cos(a)].map(v => v.toFixed(1)).join(' ');
+  let s = '';
+  R.h.forEach((v, i) => { const a = i / 24 * Math.PI * 2 + .025, b = (i + 1) / 24 * Math.PI * 2 - .025, r = r0 + 3 + (len - 3) * v / mx;
+    s += `<path d="M${pt(a, r0)}L${pt(a, r)}A${r} ${r} 0 0 1 ${pt(b, r)}L${pt(b, r0)}A${r0} ${r0} 0 0 0 ${pt(a, r0)}Z" fill="${hourCol(i)}"/>`; });
+  [[0, '0시'], [6, '6시'], [12, '12시'], [18, '18시']].forEach(([h, t]) => { const a = h / 24 * Math.PI * 2; s += `<text x="${C + 110 * Math.sin(a)}" y="${C - 110 * Math.cos(a) + 4}" text-anchor="middle" font-size="12" font-weight="700" fill="var(--muted)">${t}</text>`; });
+  const hi = maxI(R.h);
+  $('#clock').innerHTML = `<svg viewBox="0 0 240 240" role="img" aria-label="시간대별 대화량, ${hourName(hi)}대가 가장 많음">${s}<text x="${C}" y="${C - 3}" text-anchor="middle" font-size="12.500" font-weight="700" fill="var(--muted)">가장 활발</text><text x="${C}" y="${C + 18}" text-anchor="middle" font-size="19" font-weight="900" fill="var(--fg)">${hourName(hi)}</text></svg>`;
+}
+function bars(box, a){
+  const mx = Math.max(1, ...a.map(e => e[1]));
+  box.replaceChildren(...a.map(([k, n, on]) => { const d = el('div', on ? 'on' : ''), i = el('i'), p = n / mx * 100; i.style.height = `calc((100% - 24px) * ${(p / 100).toFixed(3)})`; d.append(i, el('s', '', k)); d.title = `${k} ${num(n)}개`;
+    if(on){ const u = el('u', '', num(n)); u.style.bottom = `calc((100% - 24px) * ${(p / 100).toFixed(3)} + 27px)`; d.append(u); } return d; }));
+}
+function duo(D){
+  const [a, b] = D, row = (t, x, y, f, bar) => { const r = el('div', 'r'), v = el('div', 'v'); v.append(el('span', '', f(x)), el('span', '', f(y))); r.append(el('div', 'h', t), v);
+    if(bar && x + y > 0){ const p = el('div', 'p'), i = el('i'), j = el('i'); i.style.width = x / (x + y) * 100 + '%'; j.style.flex = '1'; p.append(i, j); r.append(p); } return r; };
+  const h = el('div', 'v'); h.append(el('b', '', a[0]), el('b', '', b[0]));
+  $('#duo').replaceChildren(h, row('말한 비율', a[1], b[1], v => (v / (a[1] + b[1]) * 100).toFixed(1) + '%', true), row('먼저 말 건 횟수', a[2], b[2], v => num(v) + '번', true), row('답장 속도', a[3], b[3], v => v < 0 ? '—' : dur(v)));
+}
+
+/* ══ 4. 넣기 ══ */
+function fail(html){ $('#err').innerHTML = html; $('#err').classList.remove('hide'); $('#err').scrollIntoView({behavior:'smooth', block:'center'}); }
+function begin(c, name){
+  c.order = c.t.map((_, i) => i); let sorted = true; for(let i = 1; i < c.t.length; i++) if(c.t[i] < c.t[i-1]){ sorted = false; break; }
+  if(!sorted) c.order.sort((a, b) => c.t[a] - c.t[b] || a - b);
+  c.periods = periods(c); S.chat = c; S.per = 'all'; S.moved = false; $('#gotNote').classList.add('hide');
+  S.room = [...(c.room || name || '우리 방')].slice(0, 24).join(''); $('#room').value = S.room;
+  $('#per').replaceChildren(...c.periods.map(([k, t]) => { const b = el('button', '', t); b.type = 'button'; b.dataset.v = k; b.onclick = () => { S.per = k; press($('#per'), k); recount(); }; return b; })); press($('#per'), 'all');
+  recount(); scrollTo({top:0});
+}
+let busy = false;
+async function load(files){
+  if(busy || !files.length) return; busy = true; $('#err').classList.add('hide'); const lab = $('#pick').textContent; $('#pick').textContent = '읽는 중…';
+  try{
+    const c = newChat(), step = p => { $('#pick').textContent = `읽는 중… ${Math.round(p * 100)}%`; }; let base = '';
+    for(const f of [...files].sort((a, b) => a.name.localeCompare(b.name, 'ko', {numeric:true}))){
+      const parts = /\.zip$/i.test(f.name) || /zip/.test(f.type) ? await unzip(f) : [[f.name, await f.arrayBuffer()]];
+      for(const [n, buf] of parts){ await parseText(c, decode(buf), step); base = base || n; }
+    }
+    if(!c.t.length) return fail('<b>카카오톡 대화를 찾지 못했어요.</b><br>아래 「대화 파일 받는 법」대로 받은 <span class="nw">txt · csv · zip</span> 파일인지 확인해 주세요. 메일 본문이나 백업 파일은 읽지 못해요.');
+    S.demo = false; begin(c, (/^KakaoTalk_Chat_(.+?)_\d{4}-/.exec(base) || [])[1]);
+  }catch(e){ fail(e && e.message === 'zip-old' ? '이 브라우저는 zip을 풀지 못해요. 압축을 푼 뒤 <b>txt 파일</b>을 넣어 주세요.' : '<b>파일을 읽지 못했어요.</b><br>압축을 푼 txt 파일로 다시 넣어 보세요.'); }
+  finally{ busy = false; $('#pick').textContent = lab; $('#file').value = ''; }
+}
+$('#pick').onclick = () => $('#file').click(); $('#file').onchange = e => load([...e.target.files]);
+['dragenter', 'dragover'].forEach(k => addEventListener(k, e => { e.preventDefault(); $('#drop').classList.add('over'); }));
+['dragleave', 'drop'].forEach(k => addEventListener(k, e => { e.preventDefault(); $('#drop').classList.remove('over'); }));
+addEventListener('drop', e => { const f = [...(e.dataTransfer ? e.dataTransfer.files : [])]; if(f.length) load(f); });
+$('#pasteGo').onclick = async () => { const v = $('#paste').value; if(!v.trim()) return toast('대화 내용을 먼저 붙여 넣어 주세요'); $('#err').classList.add('hide'); const c = newChat(); await parseText(c, v);
+  if(!c.t.length) return fail('<b>카카오톡 대화를 찾지 못했어요.</b><br>화면에서 복사한 말풍선이 아니라, 내보낸 파일의 전체 글을 붙여 넣어야 해요.'); S.demo = false; begin(c); };
+
+/* 예시 : 지어낸 이름과 말로 안드로이드 모양 파일을 만들어 똑같이 읽는다 */
+function demoText(){
+  let z = 20261230; const r = () => { z |= 0; z = z + 0x6D2B79F5 | 0; let t = Math.imul(z ^ z >>> 15, 1 | z); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }, pick = a => a[Math.floor(r() * a.length)];
+  const who = [['윤하늘', 34], ['한도윤', 25], ['송서아', 19], ['백민재', 13], ['오지우', 9]], hrs = [3,1,.5,.2,.1,.2,1,3,5,4,4,5,8,6,4,4,5,7,9,10,12,15,16,9];
+  const say = {윤하늘:['캠핑장 예약했어','이번 주말 캠핑 갈 사람','장작은 내가 챙길게','캠핑 의자 새로 샀어 ㅋㅋㅋ','고기는 몇 근 살까?','날씨 좋다 ㅋㅋ','불멍 하고 싶다','텐트 어디 놨지?'], 한도윤:['ㅋㅋㅋㅋㅋ','아 진짜 웃겨 ㅋㅋㅋ','진짜?','라면 끓이는 사람이 왕','커피 마실 사람','ㅎㅎㅎ 좋아','캠핑 가면 커피부터','운전은 내가 할게 진짜로'],
+    송서아:['https://example.com/camp 여기 어때?','사진 올려줘','다들 도착했어?','커피 사 갈게 몇 잔?','별 진짜 많이 보인다','다음엔 바다 가자','준비물 목록 정리해서 다시 올릴게 침낭이랑 랜턴 그리고 여분 배터리는 꼭 챙겨 줘'], 백민재:['지금 일어났다','새벽 공기 좋다','잠이 안 온다','캠핑 노래 추천 좀','오늘 야근이야','라면 먹고 싶다 ㅋㅋ'], 오지우:['좋아','나도 갈래','늦을 것 같아 미안','커피 고마워','ㅎㅎ 알겠어']};
+  const W = (a, f) => { let s = 0; a.forEach((_, i) => s += f(i)); let k = r() * s; for(let i = 0; i < a.length; i++) if((k -= f(i)) < 0) return i; return 0; };
+  const out = ['주말 캠핑방 님과 카카오톡 대화', '저장한 날짜 : 2026년 12월 29일 오후 9:12', '', ''], season = [5,5,7,9,13,10,8,9,12,14,8,9], d0 = Date.UTC(2026, 0, 3) / 864e5, d1 = Date.UTC(2026, 11, 29) / 864e5, H = new Set([128, 129, 280, 281, 282]);
+  for(let d = d0; d <= d1; d++){
+    const D = new Date(d * 864e5), mo = D.getUTCMonth(), wd = D.getUTCDay(), hot = H.has(d - d0); if(!hot && r() < .13) continue;
+    let left = Math.round((hot ? 95 : season[mo] * (wd === 5 || wd === 6 ? 1.7 : wd === 0 ? 1.25 : .75)) * (.6 + r() * .8)); const list = [];
+    while(left > 0){ let t = W(hrs, i => hrs[i]) * 60 + Math.floor(r() * 60), n = Math.min(left, 3 + Math.floor(r() * 12)), u = W(who, i => who[i][1]); left -= n;
+      while(n-- > 0 && t < 1440){ const nm = who[u][0], k = r(), late = t < 300;
+        list.push([t, late && r() < .6 ? '백민재' : nm, k < (nm === '송서아' ? .16 : .05) ? (r() < .4 ? `사진 ${2 + Math.floor(r() * 5)}장` : '사진') : k < (nm === '오지우' ? .42 : .13) ? '이모티콘' : pick(say[late ? '백민재' : nm])]);
+        if(r() < .72){ const p = u; u = W(who, i => i === p ? 0 : who[i][1]); } t += Math.floor(r() * r() * (who[u][0] === '한도윤' ? 4 : 11)); } }
+    list.sort((a, b) => a[0] - b[0]); const day = `${D.getUTCFullYear()}년 ${mo + 1}월 ${D.getUTCDate()}일`;
+    list.forEach(([t, n, x]) => { const h = Math.floor(t / 60); out.push(`${day} ${h < 12 ? '오전' : '오후'} ${h % 12 || 12}:${String(t % 60).padStart(2, '0')}, ${n} : ${x}`); });
+  }
+  return out.join('\n');
+}
+$('#demo').onclick = async () => { const c = newChat(); await parseText(c, demoText()); S.demo = true; begin(c); $('#gotNote').className = 'full hint'; $('#gotNote').innerHTML = '<b>지어낸 이름과 대화로 만든 예시</b>예요. 내 방으로 보려면 맨 아래 「다른 방 넣기」를 누르세요.'; };
+
+const HOW = {
+  and:[['리포트를 만들 <b>채팅방</b>에 들어가 오른쪽 위 <span class="key">≡</span> 를 눌러요.', '아래쪽 <span class="key">⚙ 설정</span> › <span class="key">대화내용 내보내기</span> 를 눌러요.', '<span class="key">텍스트만 보내기</span> 로 내 메일에 보내 첨부 파일을 내려받거나, <span class="key">모든 메시지 내부저장소에 저장</span> 을 골라요.', '이 화면으로 돌아와 <b>「대화 파일 고르기」</b>에서 그 파일을 고르세요.'], '사진까지 저장하면 파일이 커요. 리포트에는 <b>텍스트만</b> 있으면 충분해요.'],
+  ios:[['리포트를 만들 <b>채팅방</b>에 들어가 오른쪽 위 <span class="key">≡</span> 를 눌러요.', '아래쪽 <span class="key">⚙ 설정</span> › <span class="key">대화내용 내보내기</span> 를 눌러요.', '<span class="key">텍스트 메시지만 보내기</span> 로 내 메일에 보내거나, 공유 창에 「파일에 저장」이 보이면 그걸 골라요.', '이 화면으로 돌아와 <b>「대화 파일 고르기」</b>에서 그 파일을 고르세요.'], '「모든 메시지 도큐멘트로 저장하기」로 받은 <b>압축 파일(zip)</b>도 그대로 넣을 수 있어요.'],
+  win:[['PC 카카오톡에서 <b>채팅방</b>을 열고 오른쪽 위 <span class="key">≡</span> 를 눌러요.', '<span class="key">대화 내용</span> › <span class="key">대화 내보내기</span> 를 눌러요. 채팅방에서 <span class="key">Ctrl + S</span> 를 눌러도 돼요.', '저장된 <b>txt 파일</b>을 이 화면으로 끌어다 놓으세요.'], 'PC에 저장된 대화만 담겨요. 더 오래된 대화는 휴대폰에서 내보내 보세요.'],
+  mac:[['맥 카카오톡에서 <b>채팅방</b>을 열고 오른쪽 위 <span class="key">≡</span> 를 눌러요.', '<span class="key">채팅방 설정</span> › <span class="key">대화 내용 관리</span> › <span class="key">대화 내용 저장</span> 을 눌러요.', '저장된 파일을 이 화면으로 끌어다 놓으세요.'], 'txt와 csv 모두 읽을 수 있어요.']};
+function showHow(k){ press($('#os'), k); $('#how').innerHTML = HOW[k][0].map(t => `<li><span>${t}</span></li>`).join(''); $('#howHint').innerHTML = HOW[k][1]; }
+$('#os').onclick = e => { const b = e.target.closest('button'); if(b) showHow(b.dataset.v); };
+$('#nmode').onclick = e => { const b = e.target.closest('button'); if(!b) return; S.mode = b.dataset.v; press($('#nmode'), S.mode); render(); };
+$('#room').oninput = e => { S.room = e.target.value.trim(); render(); };
+$('#reset').onclick = () => { Object.assign(S, {chat:null, R:null, words:null, per:'all', mode:'real', enc:'', demo:false, moved:false}); press($('#nmode'), 'real'); if(location.hash) history.replaceState(null, '', location.pathname);
+  $('#out').classList.add('hide'); $('#inCard').classList.remove('hide'); $('#howCard').classList.remove('hide'); $('#gotNote').className = 'full hide'; $('#paste').value = ''; scrollTo({top:0}); };
+function summary(){
+  const V = view(), hi = maxI(V.h), w = maxI(V.w);
+  return `[${V.n} 리포트] ${dot(V.a)} ~ ${dot(V.b)}\n메시지 ${num(V.t)}개 · ${V.c}명 · 하루 평균 ${num(V.t / V.d)}개\n` + V.p.slice(0, 5).map(([n, k], i) => `${i + 1}위 ${n} ${num(k)}개 (${(k / V.t * 100).toFixed(1)}%)`).join('\n')
+    + `\n가장 활발한 시간 ${hourName(hi)}대 · ${WD[w]}요일\n` + V.aw.slice(1).map(([k, n, v]) => `${AW[k][0]} ${AW[k][1]} ${n} — ${AW[k][2](v)}`).join('\n');
+}
+$('#copy').onclick = async () => toast(await copyText(summary()) ? '리포트를 글로 복사했어요' : '복사하지 못했어요');
+
+/* ══ 5. 이미지 저장 · 카카오톡 공유 ══
+   네이버 · 카카오톡 같은 앱 안 화면(WebView)은 내려받기와 공유 창이 막혀 있다.
+   → 앱 안에서 누르면 「결과 숫자」만 주소의 # 뒤에 실어 크롬(기본 브라우저)으로 옮기고, 거기서 이어서 실행한다.
+     대화 글과 많이 쓴 말은 싣지 않는다. # 뒤는 서버로 전송되지 않는다. */
+const UA = navigator.userAgent || '';
+const IA = {naver:/NAVER\(inapp/i.test(UA), kakao:/KAKAOTALK/i.test(UA), line:/\bLine\//i.test(UA),
+  ios:/iPhone|iPad|iPod/i.test(UA) || (/Macintosh/.test(UA) && navigator.maxTouchPoints > 1), android:/Android/i.test(UA)};
+IA.on = IA.naver || IA.kakao || IA.line || /Instagram|FBAN|FBAV|FB_IAB|DaumApps|everytimeApp|band\/|KAKAOSTORY/i.test(UA) || (IA.android && /;\s*wv\)/i.test(UA));
+IA.copyOnly = IA.ios && !IA.kakao && !IA.line;
+IA.chrome = IA.android && !IA.kakao && !IA.line;      // 크롬을 콕 집어 여는 건 intent:// 뿐, 카카오톡 · 라인은 기본 브라우저가 열린다
+IA.app = IA.naver ? (/NAVER\(inapp;\s*blog/i.test(UA) ? '네이버 블로그 앱' : '네이버 앱') : IA.kakao ? '카카오톡' : IA.line ? '라인' : '앱';
+IA.to = IA.copyOnly ? '사파리' : IA.chrome ? '크롬' : '브라우저';
+IA.toEuro = IA.to + (IA.to === '크롬' ? '으로' : '로');
+const PHONE = IA.ios || IA.android, SITE = 'https://hwj-hub.github.io/talk_report/';
+const ACT = {img:'이미지 저장', talk:'카카오톡 공유'};
+
+const b64 = u => { let s = ''; for(let i = 0; i < u.length; i += 8192) s += String.fromCharCode(...u.subarray(i, i + 8192)); return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); };
+const pipe = async (u, T) => new Uint8Array(await new Response(new Blob([u]).stream().pipeThrough(T)).arrayBuffer());
+async function encode(V){
+  const u = new TextEncoder().encode(JSON.stringify(V));
+  try{ if(window.CompressionStream) return 'z' + b64(await pipe(u, new CompressionStream('deflate-raw'))); }catch(e){}
+  return 'j' + b64(u);
+}
+async function decodeR(s){                        // 주소로 받은 값은 모양과 범위를 모두 확인한 것만 쓴다
+  if(!/^[zj][\w-]{10,12000}$/.test(s)) return null;
+  try{
+    let u = Uint8Array.from(atob(s.slice(1).replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0));
+    if(s[0] === 'z') u = await pipe(u, new DecompressionStream('deflate-raw'));
+    if(u.length > 40000) return null;
+    const o = JSON.parse(new TextDecoder().decode(u)), I = (v, hi, lo) => Number.isInteger(v) && v >= (lo || 0) && v <= (hi || 1e9) ? v : bad(), bad = () => { throw 0; };
+    const T = v => typeof v === 'string' && v.length ? [...v].slice(0, 40).join('') : bad(), D = v => I(v, 21001231, 20090101), A = (a, n, m) => Array.isArray(a) && a.length >= (m || 0) && a.length <= n ? a : bad();
+    const R = {v:1, n:T(o.n), a:D(o.a), b:D(o.b), t:I(o.t, 1e9, 1), c:I(o.c, 1e5, 1), d:I(o.d, 1e5, 1), s:I(o.s, 1e5), g:I(o.g, 1e5), x:[D(A(o.x, 2, 2)[0]), I(o.x[1])],
+      h:A(o.h, 24, 24).map(v => I(v)), w:A(o.w, 7, 7).map(v => I(v)), p:A(o.p, 10, 1).map(e => [T(e[0]), I(e[1])]), m:A(o.m, 12, 1).map(e => [I(e[0], 210012, 200901), I(e[1])]),
+      aw:A(o.aw, 10, 1).map(e => [Object.hasOwn(AW, e[0]) ? e[0] : bad(), T(e[1]), I(e[2])])};
+    if(o.duo) R.duo = A(o.duo, 2, 2).map(e => [T(e[0]), I(e[1]), I(e[2]), I(e[3], 1e6, -1)]);
+    if(!Math.max(...R.h) || !R.p[0][1]) bad(); return R;
+  }catch(e){ return null; }
+}
+const here = () => /^https?:$/.test(location.protocol) ? location.origin + location.pathname : SITE;
+const stateUrl = act => here() + (S.enc ? '#r=' + S.enc + (act ? '&do=' + act : '') : '');
+function externalUrl(url){
+  if(IA.kakao) return 'kakaotalk://web/openExternal?url=' + encodeURIComponent(url);
+  if(IA.line) return url.includes('#') ? url.replace('#', '?openExternalBrowser=1#') : url + '?openExternalBrowser=1';
+  if(IA.android) return 'intent://' + url.replace(/^https?:\/\//, '') + '#Intent;scheme=' + url.split(':')[0] + ';package=com.android.chrome;S.browser_fallback_url=' + encodeURIComponent(url) + ';end';
+  return '';
+}
+async function fromHash(){
+  const q = new URLSearchParams(location.hash.slice(1)), r = q.get('r'); if(!r) return '';
+  const R = await decodeR(r); if(!R){ toast('주소가 잘려서 결과를 열지 못했어요'); return ''; }
+  Object.assign(S, {chat:null, R, words:null, mode:'real', room:[...R.n].slice(0, 24).join(''), moved:true, demo:false}); press($('#nmode'), 'real'); $('#room').value = S.room; render();
+  $('#gotNote').className = 'full hint'; $('#gotNote').innerHTML = '<b>링크로 받은 결과</b>예요. 숫자만 담겨 있어서 대화 글과 「많이 쓴 말」은 보이지 않아요.';
+  const act = q.get('do') || ''; S.seq++; S.enc = r; if(act) history.replaceState(null, '', location.pathname + '#r=' + r);    // 새로 고쳐도 다시 실행하지 않게
+  return Object.hasOwn(ACT, act) ? act : '';
+}
+
+/* 결과 그림 (1080×1350) — 그림 안에는 주소를 넣지 않는다 */
+function drawCard(){
+  const V = view(), cv = document.createElement('canvas'), x = cv.getContext('2d'); cv.width = 1080; cv.height = 1350;
+  const F = '-apple-system,BlinkMacSystemFont,"Segoe UI","Malgun Gothic","Apple SD Gothic Neo",Roboto,"Noto Sans KR","Segoe UI Emoji","Apple Color Emoji","Noto Color Emoji",sans-serif';
+  const T = (t, px, py, size, wt, col, al, max, min) => { x.textAlign = al || 'left'; x.fillStyle = col; x.font = `${wt} ${size}px ${F}`; while(max && size > (min || 17) && x.measureText(t).width > max) x.font = `${wt} ${--size}px ${F}`;
+    if(max && x.measureText(t).width > max){ const a = [...t]; while(a.length > 1 && x.measureText(a.join('') + '…').width > max) a.pop(); t = a.join('') + '…'; } x.fillText(t, px, py); return x.measureText(t).width; };
+  const RR = (a, b, w, h, r) => { x.beginPath(); x.moveTo(a + r, b); x.arcTo(a + w, b, a + w, b + h, r); x.arcTo(a + w, b + h, a, b + h, r); x.arcTo(a, b + h, a, b, r); x.arcTo(a, b, a + w, b, r); x.closePath(); };
+  const box = (a, b, w, h, c, r) => { x.save(); x.shadowColor = 'rgba(50,40,20,.16)'; x.shadowBlur = 26; x.shadowOffsetY = 10; x.fillStyle = c; RR(a, b, w, h, r || 32); x.fill(); x.restore(); };
+  const INK = '#1c2230', MUT = '#656b7a', C4 = ['#ff5c45', '#4c8dff', '#17b890', '#8b62f0', '#ffb020'];
+  let g = x.createLinearGradient(0, 0, 1080, 1350); g.addColorStop(0, '#ffe3d6'); g.addColorStop(.5, '#f7f1e6'); g.addColorStop(1, '#dff3ec'); x.fillStyle = g; x.fillRect(0, 0, 1080, 1350);
+  /* 위 : 방 이름 · 전체 개수 */
+  g = x.createLinearGradient(60, 56, 1020, 376); g.addColorStop(0, '#1c2230'); g.addColorStop(1, '#36425f'); box(56, 56, 968, 324, g, 40);
+  [[900, 96, '#ff5c45', .4], [960, 150, '#17b890', -.5], [842, 136, '#ffc83d', .9], [980, 84, '#4c8dff', -.2], [790, 92, '#8b62f0', .5]].forEach(([a, b, c, r]) => { x.save(); x.translate(a, b); x.rotate(r); x.fillStyle = c; x.fillRect(-8, -13, 16, 26); x.restore(); });
+  T(`${dot(V.a)} ~ ${dot(V.b)}`, 100, 118, 30, 700, '#c8cede'); T(`${V.n} 리포트`, 100, 174, 46, 900, '#fff', 'left', 660, 32);
+  const tw = T(num(V.t), 96, 290, 108, 900, '#ffc83d', 'left', 640); T('개의 메시지', 96 + tw + 18, 286, 38, 800, '#fff');
+  T(`${V.c}명 · 대화한 날 ${num(V.d)}일 · 하루 평균 ${num(V.t / V.d)}개 · 연속 ${num(V.s)}일`, 100, 348, 30, 700, '#e6eaf4', 'left', 880);
+  /* 가운데 왼쪽 : 순위 */
+  box(56, 404, 560, 408, '#fff'); T('대화 순위', 92, 462, 32, 900, INK);
+  const top = V.p.slice(0, 5), step = 63, y0 = 503;
+  top.forEach(([n, k], i) => { const y = y0 + i * step, pc = `${(k / V.t * 100).toFixed(0)}%`; x.fillStyle = i ? '#eeeae1' : '#ffc83d'; RR(92, y - 12, 44, 44, 13); x.fill(); T(String(i + 1), 114, y + 20, 26, 900, INK, 'center');
+    T(n, 152, y + 10, 29, 800, INK, 'left', 250, 25); T(`${num(k)}개 · ${pc}`, 580, y + 10, 25, 700, MUT, 'right');
+    x.fillStyle = '#eeeae1'; RR(152, y + 21, 428, 13, 6.5); x.fill(); x.fillStyle = C4[i]; RR(152, y + 21, Math.max(13, 428 * k / top[0][1]), 13, 6.5); x.fill(); });
+  /* 가운데 오른쪽 : 24시간 */
+  box(640, 404, 384, 408, '#fff'); T('하루 중 언제', 676, 462, 32, 900, INK);
+  const cx = 832, cy = 642, r0 = 66, mx = Math.max(...V.h), hi = maxI(V.h);
+  V.h.forEach((v, i) => { const a = i / 24 * Math.PI * 2 - Math.PI / 2 + .03, b = (i + 1) / 24 * Math.PI * 2 - Math.PI / 2 - .03; x.fillStyle = hourCol(i); x.beginPath(); x.arc(cx, cy, r0 + 4 + 58 * v / mx, a, b); x.arc(cx, cy, r0, b, a, true); x.closePath(); x.fill(); });
+  T('가장 활발', cx, cy - 6, 20, 700, MUT, 'center'); T(hourName(hi), cx, cy + 28, 31, 900, INK, 'center', 122);
+  T('0시', cx, cy - 142, 19, 700, MUT, 'center'); T('12시', cx, cy + 158, 19, 700, MUT, 'center'); T('6시', cx + 152, cy + 7, 19, 700, MUT, 'center'); T('18시', cx - 152, cy + 7, 19, 700, MUT, 'center');
+  /* 아래 : 상장 6개 */
+  const wd = maxI(V.w), A = [...V.aw.slice(0, 6).map(([k, n, v]) => [AW[k][0], AW[k][1], n, AW[k][2](v)]),      // 상장이 모자라면 방 기록으로 채운다
+    ['🔥', '가장 뜨거운 날', md(V.x[0]), `하루 ${num(V.x[1])}개`], ['📅', '좋아하는 요일', WD[wd] + '요일', `${num(V.w[wd])}개 · ${(V.w[wd] / V.t * 100).toFixed(0)}%`], ['🤫', '가장 긴 침묵', V.g ? num(V.g) + '일' : '없음', '다시 말 걸기까지'],
+    ['🏃', '연속 대화', num(V.s) + '일', '하루도 안 쉬고']].slice(0, 6), w = 310, hgt = 206;
+  A.forEach(([e, k, n, v], i) => { const a = 56 + (i % 3) * (w + 19), b = 836 + Math.floor(i / 3) * (hgt + 18); box(a, b, w, hgt, '#fff', 28); T(e, a + w / 2, b + 62, 46, 400, INK, 'center'); T(k, a + w / 2, b + 100, 25, 800, '#d63a24', 'center');
+    T(n, a + w / 2, b + 141, 35, 900, INK, 'center', w - 36, 27); T(v, a + w / 2, b + 178, 24, 700, MUT, 'center', w - 28); });
+  T('카톡 채팅방 리포트 · 내 기기 안에서만 계산 · 재미로 보세요', 540, 1312, 26, 700, MUT, 'center', 960);
+  return cv;
+}
+async function cardFile(){
+  const b = await new Promise((ok, no) => drawCard().toBlob(v => v ? ok(v) : no(new Error('toBlob')), 'image/png'));
+  return new File([b], roomOf().replace(/[\\/:*?"<>|\s]+/g, '_').slice(0, 24) + '_채팅방리포트.png', {type:'image/png'});
+}
+function download(file){ const u = URL.createObjectURL(file), a = document.createElement('a'); a.href = u; a.download = file.name; a.rel = 'noopener'; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 60000); }
+async function copyText(t){
+  try{ await navigator.clipboard.writeText(t); return true; }
+  catch(e){
+    const box = $('#sheet').open ? $('#sheet') : document.body, a = document.createElement('textarea');   // 창이 떠 있으면 창 안에서만 선택된다
+    a.value = t; a.setAttribute('readonly', ''); a.style.cssText = 'position:fixed;left:-9999px;top:0'; box.append(a); a.select(); a.setSelectionRange(0, t.length);
+    let ok = false; try{ ok = document.execCommand('copy'); }catch(e2){} a.remove(); return ok;
+  }
+}
+const canFiles = f => { try{ return !!navigator.canShare && navigator.canShare({files:[f]}); }catch(e){ return false; } };
+let imgUrl = '';
+function sheet({title, desc, file, steps, btns}){
+  $('#shT').textContent = title; $('#shP').innerHTML = desc || ''; $('#shM').textContent = '';
+  if(imgUrl){ URL.revokeObjectURL(imgUrl); imgUrl = ''; }
+  $('#shImg').classList.toggle('hide', !file); if(file) $('#shImg').src = imgUrl = URL.createObjectURL(file); else $('#shImg').removeAttribute('src');
+  $('#shOl').classList.toggle('hide', !steps); $('#shOl').innerHTML = (steps || []).map(t => `<li><span>${t}</span></li>`).join('');
+  $('#shB').replaceChildren(...btns.map(([t, c, f]) => { const b = el('button', 'b ' + c, t); b.type = 'button'; b.onclick = f; return b; }));
+  const d = $('#sheet'); if(!d.open){ d.showModal ? d.showModal() : d.setAttribute('open', ''); } d.scrollTop = 0;
+}
+const say = t => $('#shM').textContent = t;
+async function shareIt(data, done){
+  try{ await navigator.share(data); say(done); }
+  catch(e){ if(e && e.name === 'AbortError') say('보내기를 취소했어요.'); else return false; }
+  return true;
+}
+/* 앱 안 → 크롬 · 사파리로 */
+function goOut(act, stay){
+  const url = stateUrl(act), u = externalUrl(url), to = IA.to;
+  const copy = async () => say(await copyText(url) ? '주소를 복사했어요. 사파리 주소창에 붙여 넣으세요.' : '복사하지 못했어요. 화면의 메뉴에서 「다른 브라우저로 열기」를 눌러 주세요.');
+  const go = () => { if(u) location.href = u; else copy(); };
+  sheet({title: act ? `${to}에서 ${ACT[act]}${act === 'img' ? '을' : '를'} 이어서 해요` : `${IA.toEuro} 옮겨서 열어요`,
+    desc: act ? `${IA.app} 안에서는 막혀 있는 기능이에요. <b>결과 숫자만 그대로 옮겨져요.</b> 대화 글은 옮기지 않아요.` : `${IA.app} 안에서는 대화 파일을 고르지 못할 수 있어요. ${to}에서 열고 파일을 넣어 주세요.`,
+    steps: IA.copyOnly ? [stay ? '아래 단추로 주소를 <b>복사</b>하고 <b>사파리</b>를 여세요.' : '주소를 <b>복사</b>해 두었어요. <b>사파리</b>를 여세요.', act ? `주소창에 붙여 넣으면 <b>${ACT[act]}</b> 화면이 바로 떠요.` : '주소창에 붙여 넣고 파일을 고르세요.']
+      : [act ? `<b>${to}</b>${to === '크롬' ? '이' : '가'} 열리면 <b>${ACT[act]}</b> 화면이 바로 떠요.` : `<b>${to}</b>${to === '크롬' ? '이' : '가'} 열리면 파일을 고르세요.`, '열리지 않으면 아래 단추를 누르거나, 화면 메뉴에서 <span class="nw">「다른 브라우저로 열기」를</span> 고르세요.'],
+    btns:[[IA.copyOnly ? (stay ? '주소 복사' : '주소 다시 복사') : `${IA.toEuro} 열기`, 'main', go], ['그냥 여기서 볼게요', '', () => $('#sheet').close()]]});
+  if(!stay) go();
+}
+async function saveImage(){
+  const f = await cardFile(), phone = IA.ios && canFiles(f);
+  const again = () => { download(f); say('저장했어요. 내려받은 파일에서 확인하세요.'); };
+  if(phone) return sheet({title:'결과 이미지를 저장해요', desc:'아래 단추를 누르고 <b>「이미지 저장」</b>을 고르면 사진 앱에 들어가요.', file:f,
+    btns:[['사진 앱에 저장', 'main', async () => { if(!await shareIt({files:[f]}, '공유 창을 닫았어요. 사진 앱에서 확인하세요.')) again(); }], ['파일로 저장', '', again]]});
+  download(f);
+  sheet({title:'이미지를 저장했어요', desc: IA.android ? '내려받은 파일이나 갤러리의 <b>Download</b> 앨범에 있어요. 안 보이면 아래 단추를 눌러 주세요.' : '브라우저의 <b>다운로드</b> 폴더에 있어요.', file:f,
+    btns:[['이미지 다시 저장', 'main', again], ['카카오톡 공유', 'talk', () => openTalk()]]});
+}
+async function openTalk(){
+  const f = await cardFile(), url = stateUrl(), files = PHONE && canFiles(f), link = PHONE && !!navigator.share;
+  const copyImg = async () => {
+    try{ await navigator.clipboard.write([new ClipboardItem({'image/png':f})]); say('그림을 복사했어요. 카카오톡 대화창에 붙여 넣으세요(Ctrl+V).'); }
+    catch(e){ download(f); say('복사가 막혀 있어 그림을 저장했어요. 카카오톡에서 사진으로 보내세요.'); }
+  };
+  const copyLink = async () => say(await copyText(url) ? '링크를 복사했어요. 카카오톡 대화창에 붙여 넣으세요.' : '복사하지 못했어요. 주소창의 주소를 복사해 주세요.');
+  sheet({title:'카카오톡으로 보내기', desc:(files || link ? '공유 창이 뜨면 <b>카카오톡</b>을 고르세요. ' : 'PC에서는 복사한 뒤 카카오톡 대화창에 붙여 넣으면 돼요. ') + '그림과 링크에는 <b>방 이름 · 이름 · 개수</b>가 들어 있어요.', file:f,
+    btns:[[files ? '그림으로 보내기' : '그림 복사하기', 'talk', async () => { if(!files) return copyImg(); if(!await shareIt({files:[f]}, '공유 창으로 넘겼어요.')){ download(f); say('공유 창을 열 수 없어 그림을 저장했어요. 카카오톡에서 사진으로 보내세요.'); } }],
+      [link ? '링크로 보내기' : '링크 복사하기', '', async () => { if(!link || !await shareIt({url}, '공유 창으로 넘겼어요.')) copyLink(); }]]});
+}
+const RUN = {img:saveImage, talk:openTalk};
+async function act(k){
+  if(!S.R) return toast('먼저 대화 파일을 넣어 주세요');
+  if(!S.enc){ S.seq++; S.enc = await encode(view()); }
+  if(IA.on) return goOut(k);
+  RUN[k]().catch(() => toast('그림을 만들지 못했어요. 다시 눌러 주세요'));
+}
+$('#save').onclick = () => act('img'); $('#talk').onclick = () => act('talk');
+$('#shX').onclick = () => $('#sheet').close();
+$('#sheet').addEventListener('click', e => { if(e.target === $('#sheet')) $('#sheet').close(); });
+if(IA.on){
+  $('#iaNote').classList.remove('hide'); $('#inApp').classList.remove('hide');
+  $('#iaNote').textContent = IA.copyOnly ? `${IA.app}에서는 저장과 공유가 막혀 있어요. 누르면 주소를 복사해 드려요. 사파리에 붙여 넣으면 이어져요.` : `${IA.app}에서는 저장과 공유가 막혀 있어요. 누르면 결과 숫자 그대로 ${IA.toEuro} 옮겨서 실행해요.`;
+  $('#inApp').textContent = `${IA.app} 안에서는 파일 고르기가 막힐 수 있어요. ${IA.toEuro} 여는 게 편해요.`;
+  const b = el('button', '', IA.copyOnly ? '주소 복사하기' : `${IA.toEuro} 열기`); b.type = 'button'; b.onclick = () => goOut(''); $('#inApp').append(b);
+}
+showHow(IA.ios ? 'ios' : IA.android ? 'and' : /Macintosh/.test(UA) ? 'mac' : /Windows/.test(UA) ? 'win' : 'and');
+async function start(){ const k = await fromHash(); if(!k) return; if(IA.on) goOut(k, true); else act(k); }
+addEventListener('hashchange', start);
+start();
+</script>
+</body>
+</html>
