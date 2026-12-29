@@ -80,6 +80,8 @@ details[open]>summary::after{transform:rotate(-135deg) translate(-3px,-3px)}
 
 .seg{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:4px;background:var(--card2);border:1px solid var(--line);border-radius:13px;padding:4px}
 .seg button{border:0;background:transparent;border-radius:10px;min-height:42px;font-size:14px;font-weight:700;color:var(--muted);padding:4px 2px;line-height:1.25}
+.seg button{white-space:nowrap}
+#os{grid-auto-flow:row;grid-template-columns:1.45fr 1.1fr .8fr .8fr}
 .seg button[aria-pressed=true]{background:var(--card);color:var(--accent);box-shadow:0 1px 4px rgba(40,34,20,.2)}
 @media (prefers-color-scheme:dark){.seg button[aria-pressed=true]{background:var(--accent-soft);color:#fff}}
 .how{margin:14px 0 0;padding:0;list-style:none;counter-reset:n;display:grid;gap:9px}
@@ -187,7 +189,7 @@ footer{text-align:center;text-wrap:balance;color:var(--muted);font-size:13px;mar
 <div class="wrap">
 <header>
   <h1><span class="ico"><svg viewBox="0 0 24 24" width="23" height="23" aria-hidden="true"><rect x="3" y="12" width="4.600" height="9" rx="1.600" fill="#17b890"/><rect x="9.700" y="3" width="4.600" height="18" rx="1.600" fill="#ff5c45"/><rect x="16.400" y="8" width="4.600" height="13" rx="1.600" fill="#ffc83d"/></svg></span>카톡 채팅방 리포트</h1>
-  <p class="tag">대화 파일만 넣으면 <b>우리 방 대화왕과 상장</b>이 나와요</p>
+  <p class="tag">대화 파일만 넣으면 <span class="nw"><b>우리 방 대화왕과 상장</b>이 나와요</span></p>
 </header>
 
 <section class="card" id="inCard" aria-label="대화 파일 넣기">
@@ -246,7 +248,7 @@ footer{text-align:center;text-wrap:balance;color:var(--muted);font-size:13px;mar
     <section class="card"><h2>하루 중 언제 떠들까<small id="clockSub"></small></h2><div class="clock" id="clock"></div>
       <div class="leg"><span><i style="background:var(--grape)"></i>새벽 0~5시</span><span><i style="background:var(--sun)"></i>오전</span><span><i style="background:var(--tomato)"></i>오후</span><span><i style="background:var(--sky)"></i>저녁 · 밤</span></div></section>
     <section class="card wide" id="awCard"><h2>우리 방 상장<small>가장 많이 한 사람에게 드려요</small></h2><div class="aw" id="aw"></div></section>
-    <section class="card wide hide" id="duoCard"><h2>둘 사이<small>답장은 앞사람 말이 끝난 뒤 걸린 시간의 가운데 값</small></h2><div class="duo" id="duo"></div></section>
+    <section class="card wide hide" id="duoCard"><h2>둘 사이<small>답장은 앞사람 말이 끝난 뒤 걸린 시간의 중간값</small></h2><div class="duo" id="duo"></div></section>
     <section class="card"><h2>요일별 대화<small id="weekSub"></small></h2><div class="cols" id="week"></div></section>
     <section class="card"><h2>월별 대화<small id="monSub"></small></h2><div class="cols" id="mon"></div></section>
     <section class="card wide" id="wordCard"><h2>많이 쓴 말<small>이 화면에서만 보여요 · 그림과 링크에는 들어가지 않아요</small></h2><div class="words" id="words"></div></section>
@@ -527,7 +529,7 @@ function render(){
   $('#duoCard').classList.toggle('hide', !R.duo); if(R.duo) duo(R.duo);
   const wi = [1,2,3,4,5,6,0], wm = maxI(R.w); bars($('#week'), wi.map(i => [WD[i], R.w[i], i === wm])); $('#weekSub').textContent = `${WD[wm]}요일이 가장 시끌벅적해요`;
   const mm = R.m.reduce((b, e) => e[1] > b[1] ? e : b, [0, 0])[0]; bars($('#mon'), R.m.map(([k, n]) => [k % 100 + (R.m.length > 8 ? '' : '월'), n, k === mm]));
-  $('#monSub').textContent = `최고 기록은 ${md(R.x[0])}, 하루 ${num(R.x[1])}개` + (R.g >= 2 ? ` · 가장 긴 침묵 ${num(R.g)}일` : '');
+  $('#monSub').textContent = `최고 기록은 ${md(R.x[0])}, 하루 ${num(R.x[1])}개` + (R.g >= 2 ? ` · 최장 침묵 ${num(R.g)}일` : '');
   const W = S.words || []; $('#wordCard').classList.toggle('hide', !W.length); const cs = ['var(--accent)', 'var(--sky)', 'var(--mint)', 'var(--grape)', 'var(--fg)'];
   $('#words').replaceChildren(...W.map(([w, n], i) => { const s = el('span', '', w); s.style.cssText = `font-size:${(15 + 19 * Math.sqrt(n / W[0][1])).toFixed(1)}px;color:${cs[i % 5]}`; s.append(el('small', '', num(n))); return s; }));
   S.enc = ''; const k = ++S.seq; encode(V).then(e => { if(k === S.seq) S.enc = e; });
